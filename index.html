@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Model Kit Inventory</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAbRklEQVR4nOV7d5hUxdL+W33OzM7mXTbAkpa4C+wiIFFAFIkLCKICAhJERS5BCepVAQGvIFdFBbmiiAEFFRTFhKIXQcRLkCguYYmbWNicJp7TXb8/ZmZ3gAUxfd/ve249z3lm5sw53fVWVVdXV1cT/gJiZgFAAGAikn+wLQ0AAVBEpP4M/gKJ/szGfMwiEDQzWwE0B5ACIAlAIwDxAGLgFRIBUAooEkAhgEwAGQDSAWQQkTOgrarniYj/DJ7/FAH4gFcxxcwJAPoC6AegM4Amv7PpbAA/AdgMYDMRZQb2+Uet6w8TMwtmpoDffZj5fSllCV9OJjMbvsu8whX4/6VUycwbmXmIzxL8fWr/G8ApsGMfU9trAGwys2RmVQOgayEZ0E4g7WXm0X5">
+<style>
+  body {
+    background: #f8f7ff; /* Light purple tint */
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: #444;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    font-size: 14px;
+  }
+  header {
+    background: #9d8df1; /* Medium light purple */
+    padding: 15px 25px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  }
+  header h1 {
+    margin: 0;
+    font-size: 24px;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  header h1 i { font-size: 28px; }
+  .header-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .header-actions button, .header-actions input {
+    padding: 8px 15px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+    background: #fff;
+    color: #7b61ff;
+    font-weight: bold;
+    transition: all 0.2s;
+  }
+  .header-actions button:hover { background: #f0edff; }
+  .header-actions input {
+    cursor: text;
+    border: 2px solid #fff;
+    width: 200px;
+  }
+  .header-actions input:focus { outline: none; border-color: #7b61ff; }
+
+  main {
+    padding: 25px;
+    flex-grow: 1;
+    max-width: 1300px;
+    margin: 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 25px;
+    border-bottom: 2px solid #9d8df1;
+    padding-bottom: 5px;
+  }
+  .tab-btn {
+    background: none;
+    border: none;
+    padding: 10px 25px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 600;
+    color: #999;
+    transition: all 0.3s;
+    border-radius: 8px 8px 0 0;
+  }
+  .tab-btn.active {
+    color: #7b61ff;
+    background: #f0edff;
+    border-bottom: 4px solid #7b61ff;
+  }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin-bottom: 25px;
+  }
+  .summary-card {
+    background: #fff;
+    padding: 20px;
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    border: 1px solid #e0dbff;
+  }
+  .summary-card h3 { margin: 0 0 10px 0; font-size: 16px; color: #777; }
+  .summary-card p { margin: 0; font-size: 28px; font-weight: 800; color: #7b61ff; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+  }
+  th {
+    background: #9d8df1;
+    color: #fff;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 12px;
+    letter-spacing: 0.05em;
+  }
+  th, td { padding: 15px 20px; border-bottom: 1px solid #f1efff; text-align: left; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover { background: #fdfcff; }
+
+  .status-tag {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: bold;
+    text-transform: uppercase;
+  }
+  .status-backlog { background: #fee2ff; color: #b041c4; }
+  .status-completed { background: #e7f9ee; color: #28a745; }
+  .status-preorder { background: #f0edff; color: #7b61ff; }
+  .status-pending { background: #f1f1f1; color: #666; }
+
+  .actions-cell {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+  .action-btn {
+    padding: 6px;
+    border-radius: 6px;
+    border: 1px solid #ddd;
+    background: #fff;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: #666;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .action-btn:hover { border-color: #7b61ff; color: #7b61ff; }
+  .btn-delete:hover { border-color: #ff4444; color: #ff4444; }
+
+  /* Gist Setting Modal */
+  .modal {
+    display: none;
+    position: fixed;
+    z-index: 100;
+    left: 0; top: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.4);
+    backdrop-filter: blur(4px);
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-content {
+    background: #fff;
+    padding: 30px;
+    border-radius: 15px;
+    width: 400px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+  }
+  .modal-content h2 { margin-top: 0; color: #7b61ff; }
+  .modal-content input {
+    width: 100%;
+    padding: 10px;
+    margin: 10px 0 20px 0;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    box-sizing: border-box;
+  }
+  .modal-content button {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    background: #7b61ff;
+    color: #fff;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .modal-content button:hover { background: #5a44cc; }
+
+  /* QMSV & Collection Custom Styles */
+  .collection-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 20px;
+  }
+  .collection-card {
+    background: #fff;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    text-align: center;
+    border: 1px solid #e0dbff;
+    transition: transform 0.2s;
+    position: relative;
+  }
+  .collection-card:hover { transform: translateY(-3px); }
+  .collection-card img {
+    width: 100%;
+    height: 150px;
+    object-fit: cover;
+    background: #fafafa;
+  }
+  .collection-card .info { padding: 10px; }
+  .collection-card .name { font-weight: bold; font-size: 14px; margin-bottom: 5px; min-height: 40px; display: flex; align-items: center; justify-content: center; }
+  .collection-card .grade { font-size: 11px; color: #999; }
+  .collection-card .delete-btn {
+    position: absolute;
+    top: 5px; right: 5px;
+    background: rgba(255,255,255,0.8);
+    border: none;
+    border-radius: 50%;
+    padding: 4px;
+    cursor: pointer;
+    display: none;
+  }
+  .collection-card:hover .delete-btn { display: block; }
+
+  .add-card {
+    border: 2px dashed #9d8df1;
+    background: #fdfcff;
+    color: #7b61ff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    height: 215px;
+  }
+  .add-card:hover { background: #f0edff; }
+  .add-card i { font-size: 32px; margin-bottom: 10px; }
+
+  .status-select {
+    padding: 4px;
+    border-radius: 4px;
+    border: 1px solid #ddd;
+    background: #fff;
+    font-size: 12px;
+  }
+
+  .gh-status { font-size: 12px; font-weight: normal; margin-left: 10px; }
+  .gh-connected { color: #28a745; }
+  .gh-disconnected { color: #cc3333; }
+
+  #cfImgUploadArea {
+    width: 100%;
+    padding: 30px;
+    border: 2px dashed #ddd;
+    border-radius: 12px;
+    text-align: center;
+    cursor: pointer;
+    margin-bottom: 15px;
+  }
+  #cfImgUploadArea.drag-over { border-color: #7b61ff; background: #f0edff; }
+  #cfImgPreview { max-width: 100%; height: 100px; object-fit: contain; margin-top: 10px; display: none; }
+  
+  .img-banner {
+    width: 100%;
+    height: 200px;
+    background-size: cover;
+    background-position: center;
+    margin-bottom: 25px;
+    border-radius: 12px;
+    display: none;
+    border: 1px solid #e0dbff;
+  }
+</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+</head>
+<body>
+
+<header>
+  <h1><i class="fas fa-boxes-stacked"></i> Model Kit Inventory <span id="ghStatus" class="gh-status gh-disconnected">Gist Not Connected</span></h1>
+  <div class="header-actions">
+    <input type="text" id="searchInput" placeholder="Search kits..." oninput="renderTable()">
+    <button onclick="openConfig()"><i class="fas fa-cog"></i> Gist Settings</button>
+    <button onclick="syncData()"><i class="fas fa-sync-alt"></i> Sync</button>
+  </div>
+</header>
+
+<main>
+  <div id="imagesBanner" class="img-banner"></div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('collection', event)">Collection</button>
+    <button class="tab-btn" onclick="switchTab('qmsv', event)">QMSV</button>
+    <button class="tab-btn" onclick="switchTab('all', event)">Backlog</button>
+    <button class="tab-btn" onclick="switchTab('preorders', event)">Pre-orders</button>
+  </div>
+
+  <!-- Summary Section (Default hidden for Collection, shown for Backlog/All) -->
+  <div id="summarySection" class="summary" style="display: none;">
+    <div class="summary-card">
+      <h3>Total Kits</h3>
+      <p id="totalKits">0</p>
+    </div>
+    <div class="summary-card">
+      <h3>Backlog</h3>
+      <p id="backlogKits">0</p>
+    </div>
+    <div class="summary-card">
+      <h3>Completed</h3>
+      <p id="completedKits">0</p>
+    </div>
+  </div>
+
+  <!-- COLLECTION TAB (NEW DEFAULT) -->
+  <div id="tab-collection" class="tab-content active">
+    <div class="collection-grid" id="collectionGrid">
+      <div class="add-card collection-card" onclick="openCollectionModal()">
+        <i class="fas fa-plus"></i>
+        <span>Add to Collection</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- QMSV TAB -->
+  <div id="tab-qmsv" class="tab-content">
+    <div style="margin-bottom: 15px;">
+      <button class="action-btn" onclick="addQmsv()" style="padding: 10px 20px; background: #7b61ff; color: #fff; border: none; font-weight: bold; border-radius: 8px;"><i class="fas fa-plus"></i> Add QMSV Kit</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>No.</th>
+          <th>Series/Pack</th>
+          <th>Quantity</th>
+          <th>Status</th>
+          <th style="text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="qmsvBody"></tbody>
+    </table>
+  </div>
+
+  <!-- ALL KITS / BACKLOG TAB -->
+  <div id="tab-all" class="tab-content">
+    <div style="margin-bottom: 15px; display: flex; gap: 10px;">
+      <button class="action-btn" onclick="addKit()" style="padding: 10px 20px; background: #7b61ff; color: #fff; border: none; font-weight: bold; border-radius: 8px;"><i class="fas fa-plus"></i> Add New Kit</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>No.</th>
+          <th>Name</th>
+          <th>Grade</th>
+          <th>Status</th>
+          <th style="text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="inventoryBody"></tbody>
+    </table>
+  </div>
+
+  <!-- PRE-ORDERS TAB -->
+  <div id="tab-preorders" class="tab-content">
+    <div style="margin-bottom: 15px;">
+      <button class="action-btn" onclick="addPreorder()" style="padding: 10px 20px; background: #7b61ff; color: #fff; border: none; font-weight: bold; border-radius: 8px;"><i class="fas fa-plus"></i> Add Pre-order</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>No.</th>
+          <th>Name</th>
+          <th>Grade</th>
+          <th>Est. Arrival</th>
+          <th style="text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="preordersBody"></tbody>
+    </table>
+  </div>
+</main>
+
+<!-- CONFIG MODAL -->
+<div id="configModal" class="modal">
+  <div class="modal-content">
+    <h2>Gist Configuration</h2>
+    <label>GitHub Personal Access Token</label>
+    <input type="password" id="gistToken" placeholder="ghp_xxxxxxxx">
+    <label>Gist ID</label>
+    <input type="text" id="gistId" placeholder="xxxxxxxxxxxxxxxxxxxx">
+    <button onclick="saveConfig()">Save & Initialize</button>
+    <button onclick="closeConfig()" style="background: #eee; color: #333; margin-top: 10px;">Close</button>
+  </div>
+</div>
+
+<!-- COLLECTION ADD MODAL -->
+<div id="collectionModal" class="modal">
+  <div class="modal-content">
+    <h2>Add to Collection</h2>
+    <label>Model Name</label>
+    <input type="text" id="cfName" placeholder="RX-78-2 Gundam">
+    <label>Grade / Series</label>
+    <input type="text" id="cfGrade" placeholder="MG 1/100">
+    <label>Image Upload / Paste</label>
+    <div id="cfImgUploadArea">
+      <i class="fas fa-cloud-upload-alt" style="font-size: 24px; color: #999;"></i><br>
+      <span style="font-size: 12px; color: #999;">Click, Drag & Drop, or Paste Image</span>
+      <input type="file" id="cfFileInput" style="display: none;" onchange="handleCollectionImageUpload(event)">
+      <img id="cfImgPreview">
+    </div>
+    <button onclick="saveToCollection()">Add to Shelf</button>
+    <button onclick="closeCollectionModal()" style="background: #eee; color: #333; margin-top: 10px;">Cancel</button>
+  </div>
+</div>
+
+<script>
+let data = [];
+let qmsvData = [];
+let preordersData = [];
+let collectionData = [];
+let activeTab = 'collection'; // Reordered default
+
+function load() {
+  const local = localStorage.getItem('inventory_data');
+  if (local) data = JSON.parse(local);
+}
+
+function loadQmsv() {
+  const local = localStorage.getItem('inventory_qmsv');
+  if (local) qmsvData = JSON.parse(local);
+}
+
+function loadPreorders() {
+  const local = localStorage.getItem('inventory_preorders');
+  if (local) preordersData = JSON.parse(local);
+}
+
+function loadCollection() {
+  const local = localStorage.getItem('inventory_collection');
+  if (local) collectionData = JSON.parse(local);
+}
+
+function save() {
+  localStorage.setItem('inventory_data', JSON.stringify(data));
+  localStorage.setItem('inventory_qmsv', JSON.stringify(qmsvData));
+  localStorage.setItem('inventory_preorders', JSON.stringify(preordersData));
+  localStorage.setItem('inventory_collection', JSON.stringify(collectionData));
+  updateStats();
+}
+
+function updateStats() {
+  document.getElementById('totalKits').innerText = data.length + qmsvData.length + collectionData.length;
+  document.getElementById('backlogKits').innerText = data.filter(d => d.status === 'Backlog').length;
+  document.getElementById('completedKits').innerText = data.filter(d => d.status === 'Completed').length + collectionData.length;
+}
+
+function switchTab(tab, event) {
+  activeTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+  if (event) event.target.classList.add('active');
+  
+  document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  
+  // Show/hide summary based on tab
+  const summary = document.getElementById('summarySection');
+  if (tab === 'all') summary.style.display = 'grid';
+  else summary.style.display = 'none';
+
+  renderTable();
+}
+
+function renderTable() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+
+  if (activeTab === 'all') {
+    const tbody = document.getElementById('inventoryBody');
+    tbody.innerHTML = '';
+    const filtered = data.filter(d => d.name.toLowerCase().includes(search));
+    filtered.forEach((item, index) => {
+      const row = `<tr>
+        <td>${item.no || (index+1)}</td>
+        <td style="font-weight: 600;">${item.name}</td>
+        <td><span class="status-tag status-pending">${item.grade || 'N/A'}</span></td>
+        <td>
+          <select class="status-select" onchange="updateStatus(${index}, this.value)">
+            <option value="Backlog" ${item.status === 'Backlog' ? 'selected' : ''}>Backlog</option>
+            <option value="In Progress" ${item.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+            <option value="Completed" ${item.status === 'Completed' ? 'selected' : ''}>Completed</option>
+          </select>
+        </td>
+        <td class="actions-cell">
+          <button class="action-btn btn-delete" onclick="deleteKit(${index})"><i class="fas fa-trash-alt"></i></button>
+        </td>
+      </tr>`;
+      tbody.innerHTML += row;
+    });
+  } 
+  else if (activeTab === 'qmsv') {
+    const tbody = document.getElementById('qmsvBody');
+    tbody.innerHTML = '';
+    qmsvData.forEach((item, index) => {
+      const row = `<tr>
+        <td>${index + 1}</td>
+        <td style="font-weight: 600;">${item.series}</td>
+        <td>${item.qty}</td>
+        <td>
+          <select class="status-select" onchange="updateQmsvStatus(${index}, this.value)">
+            <option value="Unopened" ${item.status === 'Unopened' ? 'selected' : ''}>Unopened</option>
+            <option value="Displayed" ${item.status === 'Displayed' ? 'selected' : ''}>Displayed</option>
+          </select>
+        </td>
+        <td class="actions-cell">
+          <button class="action-btn btn-delete" onclick="deleteQmsv(${index})"><i class="fas fa-trash-alt"></i></button>
+        </td>
+      </tr>`;
+      tbody.innerHTML += row;
+    });
+  }
+  else if (activeTab === 'preorders') {
+    const tbody = document.getElementById('preordersBody');
+    tbody.innerHTML = '';
+    preordersData.forEach((item, index) => {
+      const row = `<tr>
+        <td>${index + 1}</td>
+        <td style="font-weight: 600;">${item.name}</td>
+        <td><span class="status-tag status-pending">${item.grade || 'N/A'}</span></td>
+        <td style="color: #7b61ff; font-weight: bold;">${item.arrival || 'TBA'}</td>
+        <td class="actions-cell">
+          <button class="action-btn" title="Mark as Received" onclick="receivePreorder(${index})"><i class="fas fa-check"></i></button>
+          <button class="action-btn btn-delete" onclick="deletePreorder(${index})"><i class="fas fa-trash-alt"></i></button>
+        </td>
+      </tr>`;
+      tbody.innerHTML += row;
+    });
+  }
+  else if (activeTab === 'collection') {
+    const grid = document.getElementById('collectionGrid');
+    const addCard = grid.querySelector('.add-card');
+    grid.innerHTML = '';
+    grid.appendChild(addCard);
+
+    collectionData.forEach((item, index) => {
+      if (item.name.toLowerCase().includes(search)) {
+        const card = document.createElement('div');
+        card.className = 'collection-card';
+        card.innerHTML = `
+          <button class="delete-btn" onclick="deleteCollection(${index})"><i class="fas fa-times"></i></button>
+          <img src="${item.img || 'https://via.placeholder.com/150'}" alt="${item.name}">
+          <div class="info">
+            <div class="name">${item.name}</div>
+            <div class="grade">${item.grade}</div>
+          </div>
+        `;
+        grid.appendChild(card);
+      }
+    });
+  }
+  updateStats();
+}
+
+function addKit() {
+  const name = prompt("Enter Model Name:");
+  if (!name) return;
+  const grade = prompt("Enter Grade (e.g. HG, MG, RG):");
+  data.push({ name, grade, status: 'Backlog', no: data.length + 1 });
+  save();
+  renderTable();
+}
+
+function updateStatus(index, status) {
+  data[index].status = status;
+  save();
+}
+
+function deleteKit(index) {
+  if (confirm("Remove this kit?")) {
+    data.splice(index, 1);
+    save();
+    renderTable();
+  }
+}
+
+function addQmsv() {
+  const series = prompt("Enter QMSV Series/Pack Name:");
+  if (!series) return;
+  const qty = prompt("Quantity:", "1");
+  qmsvData.push({ series, qty, status: 'Unopened' });
+  save();
+  renderTable();
+}
+
+function updateQmsvStatus(index, status) {
+  qmsvData[index].status = status;
+  save();
+}
+
+function deleteQmsv(index) {
+  if (confirm("Remove this QMSV item?")) {
+    qmsvData.splice(index, 1);
+    save();
+    renderTable();
+  }
+}
+
+function addPreorder() {
+  const name = prompt("Enter Model Name:");
+  if (!name) return;
+  const grade = prompt("Grade:");
+  const arrival = prompt("Estimated Arrival (e.g. Oct 2023):");
+  preordersData.push({ name, grade, arrival });
+  save();
+  renderTable();
+}
+
+function receivePreorder(index) {
+  const item = preordersData[index];
+  if (confirm(`Move "${item.name}" to backlog?`)) {
+    data.push({ name: item.name, grade: item.grade, status: 'Backlog', no: data.length + 1 });
+    preordersData.splice(index, 1);
+    save();
+    renderTable();
+  }
+}
+
+function deletePreorder(index) {
+  if (confirm("Remove this pre-order?")) {
+    preordersData.splice(index, 1);
+    save();
+    renderTable();
+  }
+}
+
+let tempCollectionImg = null;
+
+function openCollectionModal() { document.getElementById('collectionModal').style.display = 'flex'; }
+function closeCollectionModal() { 
+  document.getElementById('collectionModal').style.display = 'none';
+  document.getElementById('cfImgPreview').style.display = 'none';
+  tempCollectionImg = null;
+  document.getElementById('cfName').value = '';
+  document.getElementById('cfGrade').value = '';
+}
+
+function handleCollectionImageUpload(e) {
+  const file = e.target.files ? e.target.files[0] : null;
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (event) => {
+    tempCollectionImg = event.target.result;
+    const preview = document.getElementById('cfImgPreview');
+    preview.src = tempCollectionImg;
+    preview.style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+function saveToCollection() {
+  const name = document.getElementById('cfName').value;
+  const grade = document.getElementById('cfGrade').value;
+  if (!name) return alert("Name is required");
+  
+  collectionData.push({ name, grade, img: tempCollectionImg });
+  save();
+  closeCollectionModal();
+  renderTable();
+}
+
+function deleteCollection(index) {
+  if (confirm("Remove from collection?")) {
+    collectionData.splice(index, 1);
+    save();
+    renderTable();
+  }
+}
+
+function openConfig() { document.getElementById('configModal').style.display = 'flex'; }
+function closeConfig() { document.getElementById('configModal').style.display = 'none'; }
+
+function saveConfig() {
+  const token = document.getElementById('gistToken').value;
+  const id = document.getElementById('gistId').value;
+  localStorage.setItem('github_token', token);
+  localStorage.setItem('gist_id', id);
+  updateGithubStatus();
+  closeConfig();
+  syncData();
+}
+
+function updateGithubStatus() {
+  const token = localStorage.getItem('github_token');
+  const id = localStorage.getItem('gist_id');
+  const status = document.getElementById('ghStatus');
+  if (token && id) {
+    status.innerText = "Gist Connected";
+    status.className = "gh-status gh-connected";
+  } else {
+    status.innerText = "Gist Not Connected";
+    status.className = "gh-status gh-disconnected";
+  }
+}
+
+async function syncData() {
+  const token = localStorage.getItem('github_token');
+  const gistId = localStorage.getItem('gist_id');
+  if (!token || !gistId) return alert("Please configure Gist first");
+
+  try {
+    const response = await fetch(`https://api.github.com/gists/${gistId}`, {
+      headers: { 'Authorization': `token ${token}` }
+    });
+    const gist = await response.json();
+    const invFile = gist.files['inventory_v2.json'];
+    
+    if (invFile) {
+      const remote = JSON.parse(invFile.content);
+      data = remote.data || [];
+      qmsvData = remote.qmsv || [];
+      preordersData = remote.preorders || [];
+      collectionData = remote.collection || [];
+      save();
+      renderTable();
+      alert("Pull Successful!");
+    }
+
+    const payload = {
+      description: "Model Kit Inventory Backup",
+      files: {
+        "inventory_v2.json": {
+          content: JSON.stringify({ data, qmsv: qmsvData, preorders: preordersData, collection: collectionData })
+        }
+      }
+    };
+    await fetch(`https://api.github.com/gists/${gistId}`, {
+      method: 'PATCH',
+      headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    alert("Push Successful!");
+
+  } catch (e) {
+    alert("Sync error: " + e.message);
+  }
+}
+
+function checkImagesBanner() {
+  const banner = document.getElementById('imagesBanner');
+  if (collectionData.length > 0) {
+    const randomImg = collectionData[Math.floor(Math.random() * collectionData.length)].img;
+    if (randomImg) {
+      banner.style.backgroundImage = `url(${randomImg})`;
+      banner.style.display = 'block';
+    }
+  }
+}
+
+document.getElementById('cfImgUploadArea').addEventListener('click', () => {
+  document.getElementById('cfFileInput').click();
+});
+
+window.addEventListener('paste', e => {
+  const items = (e.clipboardData || e.originalEvent?.clipboardData)?.items;
+  if (!items) return;
+  for (const item of items) {
+    if (item.type.startsWith('image/')) {
+      e.preventDefault();
+      const file = item.getAsFile();
+      if (file) handleCollectionImageUpload({ target: { files: [file] } });
+      break;
+    }
+  }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  const area = document.getElementById('cfImgUploadArea');
+  if (!area) return;
+  area.addEventListener('dragover', e => { e.preventDefault(); area.classList.add('drag-over'); });
+  area.addEventListener('dragleave', () => area.classList.remove('drag-over'));
+  area.addEventListener('drop', e => {
+    e.preventDefault(); area.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) handleCollectionImageUpload({ target: { files: [file] } });
+  });
+});
+
+document.getElementById('collectionModal').addEventListener('click', function(e) {
+  if (e.target === this) closeCollectionModal();
+});
+
+load();
+data = data.map((d, i) => ({ no: i + 1, ...d }));
+loadQmsv();
+loadPreorders();
+loadCollection();
+updateGithubStatus();
+renderTable();
+checkImagesBanner();
+
+(async () => {
+  const token = localStorage.getItem('github_token');
+  const gistId = localStorage.getItem('gist_id');
+  if (token && gistId) {
+    try {
+      const response = await fetch(`https://api.github.com/gists/${gistId}`, {
+        headers: { 'Authorization': `token ${token}` }
+      });
+      const gist = await response.json();
+      if (gist.files['inventory_v2.json']) {
+        const remote = JSON.parse(gist.files['inventory_v2.json'].content);
+        data = remote.data || [];
+        qmsvData = remote.qmsv || [];
+        preordersData = remote.preorders || [];
+        collectionData = remote.collection || [];
+        save();
+        renderTable();
+      }
+    } catch(e) {}
+  }
+})();
+</script>
+
+</body>
+</html>
